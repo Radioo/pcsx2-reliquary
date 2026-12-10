@@ -340,6 +340,11 @@ bool VMManager::HasValidVM()
 	return (state >= VMState::Running && state <= VMState::Resetting);
 }
 
+bool VMManager::IsPython2()
+{
+	return s_is_python2;
+}
+
 bool VMManager::HasValidOrInitializingVM()
 {
 	const VMState state = s_state.load(std::memory_order_acquire);

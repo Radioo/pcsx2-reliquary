@@ -10,6 +10,7 @@
 #include "Sif.h"
 #include "ps2/BiosTools.h"
 #include "VMManager.h"
+#include "USB/usb-python2/Python2BootPatch.h"
 
 #include <ctype.h>
 #include <fmt/format.h>
@@ -1220,6 +1221,8 @@ namespace R3000A
 			}
 
 			CurrentBiosInformation.iopModListAddr = GetModList(a0);
+			if (VMManager::IsPython2())
+				Python2BootPatch::OnIopLibraryRegistered(modname, a0);
 			return 0;
 		}
 

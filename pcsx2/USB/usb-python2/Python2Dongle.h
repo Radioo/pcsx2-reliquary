@@ -14,6 +14,7 @@ namespace Python2Dongle
 {
 	static constexpr u32 SIZE = 40;
 	static constexpr u32 SERIAL_SIZE = 8;
+	static constexpr u32 MCODE_LENGTH = 8;
 	static constexpr u8 PCB_ID_HEADER = 0x01;
 	static constexpr u8 BOOTLOADER_PCB_ID_PREFIX = 0x40;
 
@@ -28,5 +29,6 @@ namespace Python2Dongle
 
 	std::optional<PcbId> ParsePcbId(std::string_view text);
 	Bytes BuildWhite(const Serial& serial);
+	Bytes BuildBlack(const Serial& serial, std::string_view mcode);
 	std::string FormatPcbId(u8 prefix, const Bytes& dongle);
 }

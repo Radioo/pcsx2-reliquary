@@ -105,6 +105,8 @@ namespace VMManager
 	/// Returns true if there is an active virtual machine.
 	bool HasValidVM();
 
+	bool IsPython2();
+
 	/// Returns the path of the disc currently running.
 	std::string GetDiscPath();
 

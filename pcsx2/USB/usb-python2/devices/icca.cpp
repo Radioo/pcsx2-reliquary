@@ -50,6 +50,7 @@ namespace usb_python2
 		{
 			if (code == 0x0135)
 			{
+				const bool was_accepting = accept;
 				switch (packet[7])
 				{
 					case 0x00:
@@ -66,6 +67,8 @@ namespace usb_python2
 					default:
 						break;
 				}
+				if (accept != was_accepting)
+					Console.WriteLn("ICCA: reader %u %s a card", header->addr, accept ? "accepts" : "no longer accepts");
 			}
 
 			int curkey = 0;
@@ -97,7 +100,10 @@ namespace usb_python2
 				if (!isCardInsertPressed)
 				{
 					if (accept || inserted)
+					{
 						inserted = !inserted;
+						Console.WriteLn("ICCA: reader %u card %s", header->addr, inserted ? "inserted" : "removed");
+					}
 
 					isCardInsertPressed = true;
 				}
@@ -109,8 +115,6 @@ namespace usb_python2
 
 			if (inserted && !cardLoaded)
 			{
-				isCardInsertPressed = false;
-				inserted = false;
 				std::fill(std::begin(cardId), std::end(cardId), 0);
 
 				auto cardIdStr(FileSystem::ReadFileToString(cardFilename.c_str()));
@@ -129,6 +133,7 @@ namespace usb_python2
 
 				if (!cardLoaded)
 					Console.WriteLn("Could not open %s\n", cardFilename.c_str());
+				inserted = cardLoaded;
 			}
 
 			uint8_t readerStatus = inserted ? 2 : 1;
@@ -156,6 +161,7 @@ namespace usb_python2
 				ev |= 0x80 | curkey;
 				keyLastActiveEvent[1] = keyLastActiveEvent[0];
 				keyLastActiveEvent[0] = ev;
+				Console.WriteLn("ICCA: reader %u key %u", header->addr, curkey);
 			}
 
 			resp[12] = keyLastActiveEvent[0];

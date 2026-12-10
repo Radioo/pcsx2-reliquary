@@ -16,11 +16,12 @@ namespace
 	constexpr u32 MCODE_OFFSET = 14;
 	constexpr u32 CRC_OFFSET = 39;
 	constexpr u32 PACKED_LENGTH = 6;
-	constexpr u32 TEXT_LENGTH = 8;
+	constexpr u32 TEXT_LENGTH = Python2Dongle::MCODE_LENGTH;
 	constexpr u32 PCB_ID_BYTES = 10;
 	constexpr u8 FIRST_TEXT_CHAR = 0x20;
 	constexpr std::string_view WHITE_KEY = "E-AMUSE3";
 	constexpr std::string_view WHITE_MCODE = "@@@@@@@@";
+	constexpr std::string_view BLACK_KEY = "GENTAKAH";
 	constexpr std::array<u8, Python2Dongle::SERIAL_SIZE> PCB_ID_SERIAL_ORDER = {0, 6, 5, 4, 3, 2, 1, 7};
 	constexpr std::array<u8, 16> SIGNATURE_SCRAMBLE = {
 		0x0c, 0x02, 0x0f, 0x01, 0x07, 0x09, 0x04, 0x0a, 0x00, 0x0e, 0x03, 0x0d, 0x0b, 0x05, 0x08, 0x06};
@@ -32,6 +33,14 @@ namespace
 	{
 		Text out = {};
 		std::copy_n(text.begin(), out.size(), out.begin());
+		return out;
+	}
+
+	Text Xor(const Text& text, const Text& key)
+	{
+		Text out = {};
+		for (u32 i = 0; i < out.size(); i++)
+			out[i] = static_cast<u8>(text[i] ^ key[i]);
 		return out;
 	}
 
@@ -114,17 +123,31 @@ std::optional<Python2Dongle::PcbId> Python2Dongle::ParsePcbId(std::string_view t
 	return out;
 }
 
+namespace
+{
+	Python2Dongle::Bytes Build(const Python2Dongle::Serial& serial, std::string_view mcode, std::string_view key)
+	{
+		const Text text = ToText(mcode);
+		const Packed signature = Sign(serial, Pack(Xor(text, ToText(key))));
+		const Packed packed_mcode = Pack(text);
+
+		Python2Dongle::Bytes out = {};
+		std::copy(serial.begin(), serial.end(), out.begin());
+		std::copy(signature.begin(), signature.end(), out.begin() + SIGNATURE_OFFSET);
+		std::copy(packed_mcode.begin(), packed_mcode.end(), out.begin() + MCODE_OFFSET);
+		out[CRC_OFFSET] = Crc8(&out[SIGNATURE_OFFSET], CRC_OFFSET - SIGNATURE_OFFSET);
+		return out;
+	}
+}
+
 Python2Dongle::Bytes Python2Dongle::BuildWhite(const Serial& serial)
 {
-	const Packed signature = Sign(serial, Pack(ToText(WHITE_KEY)));
-	const Packed packed_mcode = Pack(ToText(WHITE_MCODE));
+	return Build(serial, WHITE_MCODE, WHITE_KEY);
+}
 
-	Bytes out = {};
-	std::copy(serial.begin(), serial.end(), out.begin());
-	std::copy(signature.begin(), signature.end(), out.begin() + SIGNATURE_OFFSET);
-	std::copy(packed_mcode.begin(), packed_mcode.end(), out.begin() + MCODE_OFFSET);
-	out[CRC_OFFSET] = Crc8(&out[SIGNATURE_OFFSET], CRC_OFFSET - SIGNATURE_OFFSET);
-	return out;
+Python2Dongle::Bytes Python2Dongle::BuildBlack(const Serial& serial, std::string_view mcode)
+{
+	return Build(serial, mcode, BLACK_KEY);
 }
 
 std::string Python2Dongle::FormatPcbId(u8 prefix, const Bytes& dongle)

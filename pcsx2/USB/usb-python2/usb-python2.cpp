@@ -459,7 +459,7 @@ namespace usb_python2
 		}
 	}
 
-	static void apply_pcb_id(Python2State* s, const std::string& setting)
+	static void apply_pcb_id(Python2State* s, const std::string& setting, const std::string& mcode)
 	{
 		const std::optional<Python2Dongle::PcbId> pcb_id = Python2Dongle::ParsePcbId(setting);
 		if (!pcb_id.has_value())
@@ -475,6 +475,19 @@ namespace usb_python2
 		s->pcbIdPrefix = pcb_id->prefix;
 		Console.WriteLn("P2IO: white dongle signed for e-amusement PCB ID %s",
 			Python2Dongle::FormatPcbId(pcb_id->prefix, white).c_str());
+
+		if (mcode.empty())
+			return;
+		if (mcode.size() != Python2Dongle::MCODE_LENGTH)
+		{
+			Console.Error("P2IO: Mcode '%s' is not %u characters, no black dongle", mcode.c_str(), Python2Dongle::MCODE_LENGTH);
+			return;
+		}
+
+		const Python2Dongle::Bytes black = Python2Dongle::BuildBlack(pcb_id->serial, mcode);
+		std::copy(black.begin(), black.end(), std::begin(s->f.dongleSlotPayload[0]));
+		s->f.isDongleSlotLoaded[0] = true;
+		Console.WriteLn("P2IO: black dongle signed for mcode %s", mcode.c_str());
 	}
 
 	static void load_configuration(USBDevice* dev)
@@ -548,7 +561,7 @@ namespace usb_python2
 		s->pcbIdPrefix.reset();
 		const std::string pcb_id = si->GetStringValue("Python2/Game", "PcbId", "");
 		if (!pcb_id.empty())
-			apply_pcb_id(s, pcb_id);
+			apply_pcb_id(s, pcb_id, dongleBlackPath.empty() ? si->GetStringValue("Python2/Game", "Mcode", "") : std::string());
 	}
 
 	static void usb_python2_handle_reset(USBDevice* dev)

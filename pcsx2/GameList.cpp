@@ -886,7 +886,7 @@ bool GameList::GetPython2ListEntry(const std::string& path, GameList::Entry* ent
 			sif->SetStringValue("Python2/Game", "PatchFile", patchFile.c_str());
 	}
 
-	for (const char* key : {"ServerUrl", "PcbId"})
+	for (const char* key : {"ServerUrl", "PcbId", "Mcode"})
 	{
 		const std::string value = new_interface->GetStringValue("Game", key);
 		if (!value.empty() && !sif->ContainsValue("Python2/Game", key))

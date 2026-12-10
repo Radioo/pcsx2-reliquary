@@ -13,6 +13,7 @@
 #include "DebugTools/Breakpoints.h"
 #include "Host.h"
 #include "VMManager.h"
+#include "USB/usb-python2/Python2BootPatch.h"
 
 #include "fmt/format.h"
 
@@ -996,6 +997,8 @@ void SYSCALL()
 			{
 				cpuRegs.GPR.n.a1.UL[0] = Ps2MemSize::ExposedRam - cpuRegs.GPR.n.a2.SL[0];
 			}
+			if (VMManager::IsPython2())
+				Python2BootPatch::OnProgramStart();
 			break;
 		case Syscall::SetOsdConfigParam:
 			// The whole thing gets written back to BIOS memory, so it'll be in the right place, no need to continue HLEing
